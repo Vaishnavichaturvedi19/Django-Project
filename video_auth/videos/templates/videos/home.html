@@ -1,0 +1,82 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<div class="row">
+  <div class="col-md-8">
+    <h3>Uploaded Videos</h3>
+    {% if videos %}
+      <div class="list-group">
+        {% for v in videos %}
+          <div class="list-group-item mb-3">
+
+            <h5>
+              <a href="{% url 'videos:video_detail' v.pk %}">
+                {{ v.title|default:v.file.name }}
+              </a>
+            </h5>
+
+            <p>{{ v.description|truncatewords:30 }}</p>
+
+            <p>
+              Uploaded by: {{ v.uploaded_by }} — {{ v.uploaded_at }}<br>
+              Size: {{ v.size }} bytes
+            </p>
+
+            <!-- small inline player (optional) -->
+            <video width="320" controls>
+              <source src="{{ v.file.url }}" type="video/mp4">
+              Your browser does not support the video tag.
+            </video>
+
+            <!-- Actions: show Delete only for uploader/staff -->
+            <div class="mt-2">
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'videos:video_detail' v.pk %}">Details</a>
+
+              {% if user.is_authenticated and user == v.uploaded_by or user.is_staff %}
+                <!-- Quick delete via small form (POST) -->
+                <form method="post" action="{% url 'videos:delete_video' v.pk %}" style="display:inline;">
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-danger" onclick="return confirm('Delete this video?');">Delete</button>
+                </form>
+              {% endif %}
+            </div>
+
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p>No videos uploaded yet.</p>
+    {% endif %}
+  </div>
+
+  <!-- Right column: upload form (unchanged) -->
+  <div class="col-md-4">
+    <!-- upload form content as before -->
+    {% if user.is_authenticated %}
+      <form method="post" enctype="multipart/form-data" action="{% url 'videos:upload' %}">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="mb-2">
+          {{ form.title.label_tag }}<br>
+          {{ form.title }}
+          {{ form.title.errors }}
+        </div>
+        <div class="mb-2">
+          {{ form.description.label_tag }}<br>
+          {{ form.description }}
+          {{ form.description.errors }}
+        </div>
+        <div class="mb-2">
+          {{ form.file.label_tag }}<br>
+          {{ form.file }}
+          {{ form.file.errors }}
+        </div>
+        <button class="btn btn-primary w-100">Upload</button>
+      </form>
+    {% else %}
+      <p>Please <a href="{% url 'accounts:login' %}">login</a> to upload videos.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
